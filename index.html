@@ -1,0 +1,1591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World Geography Quiz — Step 10</title>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <style>
+    /* =========================================
+       2. CSS: Theme variables (Light & Dark Mode)
+       ========================================= */
+    :root {
+      --bg-gradient: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 50%, #ecfdf5 100%);
+      --card-bg: #ffffff;
+      --card-border: #e2e8f0;
+      --card-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --surface: #f8fafc;
+      --surface-alt: #f1f5f9;
+      --surface-hover: #e2e8f0;
+      --border: #e2e8f0;
+      --choice-hover-bg: #f0f9ff;
+      --choice-hover-border: #38bdf8;
+      --badge-bg: #e0f2fe;
+      --badge-text: #0369a1;
+      --best-bg: #fef3c7;
+      --best-text: #92400e;
+      --score-bg: #ccfbf1;
+      --score-text: #0f766e;
+      --streak-bg: #ffedd5;
+      --streak-text: #c2410c;
+      --timer-bg: #ede9fe;
+      --timer-text: #5b21b6;
+      --timer-border: #c4b5fd;
+      --urgent-bg: #fee2e2;
+      --urgent-text: #b91c1c;
+      --correct-bg: #ecfdf5;
+      --correct-border: #10b981;
+      --correct-text: #065f46;
+      --correct-key-bg: #d1fae5;
+      --wrong-bg: #fef2f2;
+      --wrong-border: #ef4444;
+      --wrong-text: #991b1b;
+      --wrong-key-bg: #fee2e2;
+      --key-bg: #ffffff;
+      --key-border: #cbd5e1;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --disabled-bg: #cbd5e1;
+      --disabled-text: #ffffff;
+      --mode-active-bg: #ffffff;
+      --hint-text: #94a3b8;
+      --shape-fill: #38bdf8;
+      --shape-stroke: #0369a1;
+    }
+
+    /* NEW IN STEP 7: Dark Mode overrides */
+    body.dark {
+      color-scheme: dark;
+      --bg-gradient: linear-gradient(135deg, #0b1120 0%, #0f172a 55%, #0a1f1c 100%);
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --card-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --surface: #0f172a;
+      --surface-alt: #273549;
+      --surface-hover: #334155;
+      --border: #334155;
+      --choice-hover-bg: #172554;
+      --choice-hover-border: #38bdf8;
+      --badge-bg: #0c4a6e;
+      --badge-text: #7dd3fc;
+      --best-bg: #451a03;
+      --best-text: #fcd34d;
+      --score-bg: #134e4a;
+      --score-text: #5eead4;
+      --streak-bg: #431407;
+      --streak-text: #fdba74;
+      --timer-bg: #2e1065;
+      --timer-text: #c4b5fd;
+      --timer-border: #6d28d9;
+      --urgent-bg: #450a0a;
+      --urgent-text: #fca5a5;
+      --correct-bg: #064e3b;
+      --correct-border: #10b981;
+      --correct-text: #a7f3d0;
+      --correct-key-bg: #065f46;
+      --wrong-bg: #450a0a;
+      --wrong-border: #ef4444;
+      --wrong-text: #fecaca;
+      --wrong-key-bg: #7f1d1d;
+      --key-bg: #1e293b;
+      --key-border: #475569;
+      --primary: #0ea5e9;
+      --primary-hover: #0284c7;
+      --disabled-bg: #334155;
+      --disabled-text: #64748b;
+      --mode-active-bg: #0f172a;
+      --hint-text: #64748b;
+      --shape-fill: #0284c7;
+      --shape-stroke: #7dd3fc;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .quiz-card {
+      background: var(--card-bg);
+      width: 100%;
+      max-width: 490px;
+      border-radius: 20px;
+      padding: 24px 24px 22px;
+      box-shadow: var(--card-shadow);
+      border: 1px solid var(--card-border);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .best-pill {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--best-text);
+      background: var(--best-bg);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    .toggle-btn {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-main);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .toggle-btn:hover {
+      background: var(--surface-hover);
+    }
+
+    .toggle-btn.active {
+      background: var(--timer-bg);
+      color: var(--timer-text);
+      border-color: var(--timer-border);
+    }
+
+    .toggle-btn.muted {
+      color: var(--text-muted);
+      background: var(--surface);
+    }
+
+    /* NEW IN STEP 8: Compact pill dropdowns for round length & timer */
+    .select-pill {
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-main);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 5px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .select-pill:hover {
+      background: var(--surface-hover);
+    }
+
+    .select-pill.active {
+      background: var(--timer-bg);
+      color: var(--timer-text);
+      border-color: var(--timer-border);
+    }
+
+    .mode-switcher {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+
+    .mode-btn {
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--mode-active-bg);
+      color: var(--text-main);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+    }
+
+    .region-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .region-btn {
+      padding: 5px 11px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .region-btn:hover {
+      background: var(--badge-bg);
+      color: var(--badge-text);
+    }
+
+    .region-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .question-meta {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .stats-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .timer-pill {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--timer-text);
+      background: var(--timer-bg);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .timer-pill.urgent {
+      color: var(--urgent-text);
+      background: var(--urgent-bg);
+    }
+
+    .score-pill {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--score-text);
+      background: var(--score-bg);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .streak-pill {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--streak-text);
+      background: var(--streak-bg);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .streak-pill.idle {
+      color: var(--text-muted);
+      background: var(--surface-alt);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0284c7, #10b981);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .flag-stage {
+      text-align: center;
+      font-size: 4rem;
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+
+    /* Vector silhouette stage for Borders mode */
+    .border-stage {
+      width: 100%;
+      height: 204px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .border-stage svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .border-shape {
+      fill: var(--shape-fill);
+      stroke: var(--shape-stroke);
+      stroke-width: 1.1;
+      stroke-linejoin: round;
+    }
+
+    .border-status {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 12px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      line-height: 1.3;
+      color: var(--text-main);
+      margin-bottom: 18px;
+    }
+
+    h1.centered {
+      text-align: center;
+    }
+
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      padding: 12px 14px;
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--text-main);
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .key-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--key-bg);
+      border: 1px solid var(--key-border);
+      border-radius: 6px;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      background: var(--choice-hover-bg);
+      border-color: var(--choice-hover-border);
+    }
+
+    .choice-btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .choice-btn:disabled {
+      cursor: default;
+    }
+
+    .choice-btn.correct {
+      background: var(--correct-bg);
+      border-color: var(--correct-border);
+      color: var(--correct-text);
+      font-weight: 600;
+    }
+
+    .choice-btn.correct .key-badge {
+      background: var(--correct-key-bg);
+      border-color: var(--correct-border);
+      color: var(--correct-text);
+    }
+
+    .choice-btn.wrong {
+      background: var(--wrong-bg);
+      border-color: var(--wrong-border);
+      color: var(--wrong-text);
+    }
+
+    .choice-btn.wrong .key-badge {
+      background: var(--wrong-key-bg);
+      border-color: var(--wrong-border);
+      color: var(--wrong-text);
+    }
+
+    .next-btn,
+    .restart-btn {
+      margin-top: 16px;
+      width: 100%;
+      padding: 13px 18px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #ffffff;
+      background: var(--primary);
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .next-btn:hover:not(:disabled),
+    .restart-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .next-btn:disabled {
+      background: var(--disabled-bg);
+      color: var(--disabled-text);
+      cursor: not-allowed;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .results-screen {
+      text-align: center;
+      padding: 6px 0 4px;
+    }
+
+    .results-emoji {
+      font-size: 2.8rem;
+      margin-bottom: 6px;
+    }
+
+    .results-title {
+      font-size: 1.45rem;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .results-region {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .new-record-badge {
+      display: inline-block;
+      background: var(--best-bg);
+      color: var(--best-text);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .results-score {
+      font-size: 2.15rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 4px 0 4px;
+    }
+
+    .results-streak {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--streak-text);
+      margin-bottom: 16px;
+    }
+
+    .review-box {
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+
+    .review-heading {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .review-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .review-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--text-main);
+    }
+
+    .review-answer {
+      font-weight: 600;
+      color: var(--correct-text);
+    }
+
+    .review-picked {
+      font-size: 0.8rem;
+      color: var(--wrong-text);
+      flex-shrink: 0;
+    }
+
+    .review-empty {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--correct-text);
+      text-align: center;
+    }
+  </style>
+</head>
+<body class="dark">
+  <!-- =========================================
+       1. HTML: The structure of the page
+       ========================================= -->
+  <main class="quiz-card">
+    <div class="top-bar">
+      <span class="badge">World Quiz (195)</span>
+      <div class="top-controls">
+        <span id="best-score-display" class="best-pill">🏆 Best: 0/5</span>
+        <select id="length-select" class="select-pill" aria-label="Questions per round">
+          <option value="5" selected>5 Qs</option>
+          <option value="10">10 Qs</option>
+          <option value="20">20 Qs</option>
+          <option value="all">All</option>
+        </select>
+        <select id="timer-select" class="select-pill" aria-label="Seconds per question">
+          <option value="0" selected>⏱️ Off</option>
+          <option value="5">⏱️ 5s</option>
+          <option value="10">⏱️ 10s</option>
+          <option value="15">⏱️ 15s</option>
+          <option value="30">⏱️ 30s</option>
+        </select>
+        <button id="sound-toggle" class="toggle-btn" type="button" aria-pressed="true">🔊</button>
+        <button id="theme-toggle" class="toggle-btn" type="button" aria-pressed="true" title="Toggle light/dark mode">☀️</button>
+      </div>
+    </div>
+
+    <!-- Game mode switcher -->
+    <div class="mode-switcher" role="group" aria-label="Game mode">
+      <button type="button" class="mode-btn active" data-mode="capitals">🏙️ Capitals</button>
+      <button type="button" class="mode-btn" data-mode="flags">🚩 Flags</button>
+      <button type="button" class="mode-btn" data-mode="borders">🗺️ Borders</button>
+    </div>
+
+    <!-- Region filter buttons -->
+    <div id="region-bar" class="region-bar" role="group" aria-label="Filter by region">
+      <button type="button" class="region-btn active" data-region="All">All</button>
+      <button type="button" class="region-btn" data-region="Asia">Asia</button>
+      <button type="button" class="region-btn" data-region="Europe">Europe</button>
+      <button type="button" class="region-btn" data-region="Americas">Americas</button>
+      <button type="button" class="region-btn" data-region="Africa">Africa</button>
+      <button type="button" class="region-btn" data-region="Oceania">Oceania</button>
+    </div>
+
+    <!-- Quiz View -->
+    <section id="quiz-screen">
+      <div class="status-row">
+        <p id="question-number" class="question-meta">1 / 5</p>
+        <div class="stats-group">
+          <span id="timer-display" class="timer-pill hidden">⏱️ 10s</span>
+          <span id="streak-display" class="streak-pill idle">🔥 0</span>
+          <span id="score-display" class="score-pill">Score: 0</span>
+        </div>
+      </div>
+
+      <div class="progress-track" aria-hidden="true">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+
+      <div id="flag-stage" class="flag-stage hidden" aria-hidden="true"></div>
+      <div id="border-stage" class="border-stage hidden" aria-label="Country border outline"></div>
+      <h1 id="question-text">Loading...</h1>
+
+      <div id="choices-container" class="choices" role="group" aria-label="Answer choices"></div>
+
+      <button id="next-btn" class="next-btn" disabled>Next →</button>
+    </section>
+
+    <!-- Final Results View (hidden until the end) -->
+    <section id="results-screen" class="results-screen hidden" aria-live="polite">
+      <div id="results-emoji" class="results-emoji">🌍</div>
+      <h2 id="results-title" class="results-title">Done!</h2>
+      <p id="results-region" class="results-region">Capitals · All</p>
+      <span id="new-record-badge" class="new-record-badge hidden">✨ New Best!</span>
+      <p id="results-score" class="results-score">0 / 5</p>
+      <p id="results-streak" class="results-streak">🔥 Best streak: 0</p>
+
+      <div id="review-box" class="review-box">
+        <p id="review-heading" class="review-heading">Missed</p>
+        <ul id="review-list" class="review-list"></ul>
+      </div>
+
+      <button id="restart-btn" class="restart-btn" type="button">Play Again ↻</button>
+    </section>
+  </main>
+
+  <script>
+    // =========================================
+    // 3. JavaScript: All 195 countries & game logic
+    // =========================================
+
+    // Compact format: [Country Name, Capital, Flag Emoji, Region]
+    const rawCountries = [
+      // Africa (54)
+      ["Algeria", "Algiers", "🇩🇿", "Africa"],
+      ["Angola", "Luanda", "🇦🇴", "Africa"],
+      ["Benin", "Porto-Novo", "🇧🇯", "Africa"],
+      ["Botswana", "Gaborone", "🇧🇼", "Africa"],
+      ["Burkina Faso", "Ouagadougou", "🇧🇫", "Africa"],
+      ["Burundi", "Gitega", "🇧🇮", "Africa"],
+      ["Cabo Verde", "Praia", "🇨🇻", "Africa"],
+      ["Cameroon", "Yaoundé", "🇨🇲", "Africa"],
+      ["Central African Republic", "Bangui", "🇨🇫", "Africa"],
+      ["Chad", "N'Djamena", "🇹🇩", "Africa"],
+      ["Comoros", "Moroni", "🇰🇲", "Africa"],
+      ["Democratic Republic of the Congo", "Kinshasa", "🇨🇩", "Africa"],
+      ["Republic of the Congo", "Brazzaville", "🇨🇬", "Africa"],
+      ["Côte d'Ivoire", "Yamoussoukro", "🇨🇮", "Africa"],
+      ["Djibouti", "Djibouti", "🇩🇯", "Africa"],
+      ["Egypt", "Cairo", "🇪🇬", "Africa"],
+      ["Equatorial Guinea", "Malabo", "🇬🇶", "Africa"],
+      ["Eritrea", "Asmara", "🇪🇷", "Africa"],
+      ["Eswatini", "Mbabane", "🇸🇿", "Africa"],
+      ["Ethiopia", "Addis Ababa", "🇪🇹", "Africa"],
+      ["Gabon", "Libreville", "🇬🇦", "Africa"],
+      ["Gambia", "Banjul", "🇬🇲", "Africa"],
+      ["Ghana", "Accra", "🇬🇭", "Africa"],
+      ["Guinea", "Conakry", "🇬🇳", "Africa"],
+      ["Guinea-Bissau", "Bissau", "🇬🇼", "Africa"],
+      ["Kenya", "Nairobi", "🇰🇪", "Africa"],
+      ["Lesotho", "Maseru", "🇱🇸", "Africa"],
+      ["Liberia", "Monrovia", "🇱🇷", "Africa"],
+      ["Libya", "Tripoli", "🇱🇾", "Africa"],
+      ["Madagascar", "Antananarivo", "🇲🇬", "Africa"],
+      ["Malawi", "Lilongwe", "🇲🇼", "Africa"],
+      ["Mali", "Bamako", "🇲🇱", "Africa"],
+      ["Mauritania", "Nouakchott", "🇲🇷", "Africa"],
+      ["Mauritius", "Port Louis", "🇲🇺", "Africa"],
+      ["Morocco", "Rabat", "🇲🇦", "Africa"],
+      ["Mozambique", "Maputo", "🇲🇿", "Africa"],
+      ["Namibia", "Windhoek", "🇳🇦", "Africa"],
+      ["Niger", "Niamey", "🇳🇪", "Africa"],
+      ["Nigeria", "Abuja", "🇳🇬", "Africa"],
+      ["Rwanda", "Kigali", "🇷🇼", "Africa"],
+      ["São Tomé and Príncipe", "São Tomé", "🇸🇹", "Africa"],
+      ["Senegal", "Dakar", "🇸🇳", "Africa"],
+      ["Seychelles", "Victoria", "🇸🇨", "Africa"],
+      ["Sierra Leone", "Freetown", "🇸🇱", "Africa"],
+      ["Somalia", "Mogadishu", "🇸🇴", "Africa"],
+      ["South Africa", "Pretoria", "🇿🇦", "Africa"],
+      ["South Sudan", "Juba", "🇸🇸", "Africa"],
+      ["Sudan", "Khartoum", "🇸🇩", "Africa"],
+      ["Tanzania", "Dodoma", "🇹🇿", "Africa"],
+      ["Togo", "Lomé", "🇹🇬", "Africa"],
+      ["Tunisia", "Tunis", "🇹🇳", "Africa"],
+      ["Uganda", "Kampala", "🇺🇬", "Africa"],
+      ["Zambia", "Lusaka", "🇿🇲", "Africa"],
+      ["Zimbabwe", "Harare", "🇿🇼", "Africa"],
+
+      // Asia (48)
+      ["Afghanistan", "Kabul", "🇦🇫", "Asia"],
+      ["Armenia", "Yerevan", "🇦🇲", "Asia"],
+      ["Azerbaijan", "Baku", "🇦🇿", "Asia"],
+      ["Bahrain", "Manama", "🇧🇭", "Asia"],
+      ["Bangladesh", "Dhaka", "🇧🇩", "Asia"],
+      ["Bhutan", "Thimphu", "🇧🇹", "Asia"],
+      ["Brunei", "Bandar Seri Begawan", "🇧🇳", "Asia"],
+      ["Cambodia", "Phnom Penh", "🇰🇭", "Asia"],
+      ["China", "Beijing", "🇨🇳", "Asia"],
+      ["Cyprus", "Nicosia", "🇨🇾", "Asia"],
+      ["Georgia", "Tbilisi", "🇬🇪", "Asia"],
+      ["India", "New Delhi", "🇮🇳", "Asia"],
+      ["Indonesia", "Jakarta", "🇮🇩", "Asia"],
+      ["Iran", "Tehran", "🇮🇷", "Asia"],
+      ["Iraq", "Baghdad", "🇮🇶", "Asia"],
+      ["Israel", "Jerusalem", "🇮🇱", "Asia"],
+      ["Japan", "Tokyo", "🇯🇵", "Asia"],
+      ["Jordan", "Amman", "🇯🇴", "Asia"],
+      ["Kazakhstan", "Astana", "🇰🇿", "Asia"],
+      ["Kuwait", "Kuwait City", "🇰🇼", "Asia"],
+      ["Kyrgyzstan", "Bishkek", "🇰🇬", "Asia"],
+      ["Laos", "Vientiane", "🇱🇦", "Asia"],
+      ["Lebanon", "Beirut", "🇱🇧", "Asia"],
+      ["Malaysia", "Kuala Lumpur", "🇲🇾", "Asia"],
+      ["Maldives", "Malé", "🇲🇻", "Asia"],
+      ["Mongolia", "Ulaanbaatar", "🇲🇳", "Asia"],
+      ["Myanmar", "Naypyidaw", "🇲🇲", "Asia"],
+      ["Nepal", "Kathmandu", "🇳🇵", "Asia"],
+      ["North Korea", "Pyongyang", "🇰🇵", "Asia"],
+      ["Oman", "Muscat", "🇴🇲", "Asia"],
+      ["Pakistan", "Islamabad", "🇵🇰", "Asia"],
+      ["Palestine", "Ramallah", "🇵🇸", "Asia"],
+      ["Philippines", "Manila", "🇵🇭", "Asia"],
+      ["Qatar", "Doha", "🇶🇦", "Asia"],
+      ["Saudi Arabia", "Riyadh", "🇸🇦", "Asia"],
+      ["Singapore", "Singapore", "🇸🇬", "Asia"],
+      ["South Korea", "Seoul", "🇰🇷", "Asia"],
+      ["Sri Lanka", "Sri Jayawardenepura Kotte", "🇱🇰", "Asia"],
+      ["Syria", "Damascus", "🇸🇾", "Asia"],
+      ["Tajikistan", "Dushanbe", "🇹🇯", "Asia"],
+      ["Thailand", "Bangkok", "🇹🇭", "Asia"],
+      ["Timor-Leste", "Dili", "🇹🇱", "Asia"],
+      ["Turkey", "Ankara", "🇹🇷", "Asia"],
+      ["Turkmenistan", "Ashgabat", "🇹🇲", "Asia"],
+      ["United Arab Emirates", "Abu Dhabi", "🇦🇪", "Asia"],
+      ["Uzbekistan", "Tashkent", "🇺🇿", "Asia"],
+      ["Vietnam", "Hanoi", "🇻🇳", "Asia"],
+      ["Yemen", "Sana'a", "🇾🇪", "Asia"],
+
+      // Europe (44)
+      ["Albania", "Tirana", "🇦🇱", "Europe"],
+      ["Andorra", "Andorra la Vella", "🇦🇩", "Europe"],
+      ["Austria", "Vienna", "🇦🇹", "Europe"],
+      ["Belarus", "Minsk", "🇧🇾", "Europe"],
+      ["Belgium", "Brussels", "🇧🇪", "Europe"],
+      ["Bosnia and Herzegovina", "Sarajevo", "🇧🇦", "Europe"],
+      ["Bulgaria", "Sofia", "🇧🇬", "Europe"],
+      ["Croatia", "Zagreb", "🇭🇷", "Europe"],
+      ["Czechia", "Prague", "🇨🇿", "Europe"],
+      ["Denmark", "Copenhagen", "🇩🇰", "Europe"],
+      ["Estonia", "Tallinn", "🇪🇪", "Europe"],
+      ["Finland", "Helsinki", "🇫🇮", "Europe"],
+      ["France", "Paris", "🇫🇷", "Europe"],
+      ["Germany", "Berlin", "🇩🇪", "Europe"],
+      ["Greece", "Athens", "🇬🇷", "Europe"],
+      ["Hungary", "Budapest", "🇭🇺", "Europe"],
+      ["Iceland", "Reykjavik", "🇮🇸", "Europe"],
+      ["Ireland", "Dublin", "🇮🇪", "Europe"],
+      ["Italy", "Rome", "🇮🇹", "Europe"],
+      ["Latvia", "Riga", "🇱🇻", "Europe"],
+      ["Liechtenstein", "Vaduz", "🇱🇮", "Europe"],
+      ["Lithuania", "Vilnius", "🇱🇹", "Europe"],
+      ["Luxembourg", "Luxembourg", "🇱🇺", "Europe"],
+      ["Malta", "Valletta", "🇲🇹", "Europe"],
+      ["Moldova", "Chișinău", "🇲🇩", "Europe"],
+      ["Monaco", "Monaco", "🇲🇨", "Europe"],
+      ["Montenegro", "Podgorica", "🇲🇪", "Europe"],
+      ["Netherlands", "Amsterdam", "🇳🇱", "Europe"],
+      ["North Macedonia", "Skopje", "🇲🇰", "Europe"],
+      ["Norway", "Oslo", "🇳🇴", "Europe"],
+      ["Poland", "Warsaw", "🇵🇱", "Europe"],
+      ["Portugal", "Lisbon", "🇵🇹", "Europe"],
+      ["Romania", "Bucharest", "🇷🇴", "Europe"],
+      ["Russia", "Moscow", "🇷🇺", "Europe"],
+      ["San Marino", "San Marino", "🇸🇲", "Europe"],
+      ["Serbia", "Belgrade", "🇷🇸", "Europe"],
+      ["Slovakia", "Bratislava", "🇸🇰", "Europe"],
+      ["Slovenia", "Ljubljana", "🇸🇮", "Europe"],
+      ["Spain", "Madrid", "🇪🇸", "Europe"],
+      ["Sweden", "Stockholm", "🇸🇪", "Europe"],
+      ["Switzerland", "Bern", "🇨🇭", "Europe"],
+      ["Ukraine", "Kyiv", "🇺🇦", "Europe"],
+      ["United Kingdom", "London", "🇬🇧", "Europe"],
+      ["Vatican City", "Vatican City", "🇻🇦", "Europe"],
+
+      // Americas (35)
+      ["Antigua and Barbuda", "Saint John's", "🇦🇬", "Americas"],
+      ["Argentina", "Buenos Aires", "🇦🇷", "Americas"],
+      ["Bahamas", "Nassau", "🇧🇸", "Americas"],
+      ["Barbados", "Bridgetown", "🇧🇧", "Americas"],
+      ["Belize", "Belmopan", "🇧🇿", "Americas"],
+      ["Bolivia", "Sucre", "🇧🇴", "Americas"],
+      ["Brazil", "Brasília", "🇧🇷", "Americas"],
+      ["Canada", "Ottawa", "🇨🇦", "Americas"],
+      ["Chile", "Santiago", "🇨🇱", "Americas"],
+      ["Colombia", "Bogotá", "🇨🇴", "Americas"],
+      ["Costa Rica", "San José", "🇨🇷", "Americas"],
+      ["Cuba", "Havana", "🇨🇺", "Americas"],
+      ["Dominica", "Roseau", "🇩🇲", "Americas"],
+      ["Dominican Republic", "Santo Domingo", "🇩🇴", "Americas"],
+      ["Ecuador", "Quito", "🇪🇨", "Americas"],
+      ["El Salvador", "San Salvador", "🇸🇻", "Americas"],
+      ["Grenada", "Saint George's", "🇬🇩", "Americas"],
+      ["Guatemala", "Guatemala City", "🇬🇹", "Americas"],
+      ["Guyana", "Georgetown", "🇬🇾", "Americas"],
+      ["Haiti", "Port-au-Prince", "🇭🇹", "Americas"],
+      ["Honduras", "Tegucigalpa", "🇭🇳", "Americas"],
+      ["Jamaica", "Kingston", "🇯🇲", "Americas"],
+      ["Mexico", "Mexico City", "🇲🇽", "Americas"],
+      ["Nicaragua", "Managua", "🇳🇮", "Americas"],
+      ["Panama", "Panama City", "🇵🇦", "Americas"],
+      ["Paraguay", "Asunción", "🇵🇾", "Americas"],
+      ["Peru", "Lima", "🇵🇪", "Americas"],
+      ["Saint Kitts and Nevis", "Basseterre", "🇰🇳", "Americas"],
+      ["Saint Lucia", "Castries", "🇱🇨", "Americas"],
+      ["Saint Vincent and the Grenadines", "Kingstown", "🇻🇨", "Americas"],
+      ["Suriname", "Paramaribo", "🇸🇷", "Americas"],
+      ["Trinidad and Tobago", "Port of Spain", "🇹🇹", "Americas"],
+      ["United States", "Washington, D.C.", "🇺🇸", "Americas"],
+      ["Uruguay", "Montevideo", "🇺🇾", "Americas"],
+      ["Venezuela", "Caracas", "🇻🇪", "Americas"],
+
+      // Oceania (14)
+      ["Australia", "Canberra", "🇦🇺", "Oceania"],
+      ["Fiji", "Suva", "🇫🇯", "Oceania"],
+      ["Kiribati", "Tarawa", "🇰🇮", "Oceania"],
+      ["Marshall Islands", "Majuro", "🇲🇭", "Oceania"],
+      ["Micronesia", "Palikir", "🇫🇲", "Oceania"],
+      ["Nauru", "Yaren", "🇳🇷", "Oceania"],
+      ["New Zealand", "Wellington", "🇳🇿", "Oceania"],
+      ["Palau", "Ngerulmud", "🇵🇼", "Oceania"],
+      ["Papua New Guinea", "Port Moresby", "🇵🇬", "Oceania"],
+      ["Samoa", "Apia", "🇼🇸", "Oceania"],
+      ["Solomon Islands", "Honiara", "🇸🇧", "Oceania"],
+      ["Tonga", "Nuku'alofa", "🇹🇴", "Oceania"],
+      ["Tuvalu", "Funafuti", "🇹🇻", "Oceania"],
+      ["Vanuatu", "Port Vila", "🇻🇺", "Oceania"]
+    ];
+
+    const questionBank = rawCountries.map(([name, answer, flag, region]) => ({
+      name,
+      answer,
+      flag,
+      region
+    }));
+
+    const BEST_SCORES_KEY = "worldQuizBestScores";
+    const THEME_KEY = "worldQuizTheme";
+    const WORLD_ATLAS_URL = "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-10m.json";
+
+    // Maps Natural Earth 10m names to our 195 country names
+    const ATLAS_ALIASES = {
+      "United States of America": "United States",
+      "Dem. Rep. Congo": "Democratic Republic of the Congo",
+      "Congo": "Republic of the Congo",
+      "Central African Rep.": "Central African Republic",
+      "S. Sudan": "South Sudan",
+      "Eq. Guinea": "Equatorial Guinea",
+      "Bosnia and Herz.": "Bosnia and Herzegovina",
+      "Dominican Rep.": "Dominican Republic",
+      "Solomon Is.": "Solomon Islands",
+      "Marshall Is.": "Marshall Islands",
+      "Antigua and Barb.": "Antigua and Barbuda",
+      "St. Kitts and Nevis": "Saint Kitts and Nevis",
+      "St. Vin. and Gren.": "Saint Vincent and the Grenadines",
+      "São Tomé and Principe": "São Tomé and Príncipe",
+      "Cape Verde": "Cabo Verde",
+      "Ivory Coast": "Côte d'Ivoire",
+      "eSwatini": "Eswatini",
+      "Swaziland": "Eswatini",
+      "Macedonia": "North Macedonia",
+      "Czech Rep.": "Czechia",
+      "Vatican": "Vatican City"
+    };
+
+    // B. Game state
+    let gameMode = "capitals";
+    let selectedRegion = "All";
+    let selectedLength = "5"; // "5", "10", "20", or "all"
+    let questionSeconds = 0;  // 0 means timer off
+    let timeLeft = 0;
+    let timerId = null;
+    let questionAnswered = false;
+
+    let roundQuestions = [];
+    let missedItems = [];
+    let currentIndex = 0;
+    let score = 0;
+    let streak = 0;
+    let bestRoundStreak = 0;
+    let bestScores = loadBestScores();
+    let soundEnabled = true;
+    let darkMode = loadTheme() === "dark";
+    let audioCtx = null;
+    let borderFeaturesByName = null;
+    let borderLoadPromise = null;
+    let borderLoadError = false;
+
+    // C. Grab HTML elements
+    const bestScoreDisplayEl = document.getElementById("best-score-display");
+    const lengthSelectEl = document.getElementById("length-select");
+    const timerSelectEl = document.getElementById("timer-select");
+    const soundToggleEl = document.getElementById("sound-toggle");
+    const themeToggleEl = document.getElementById("theme-toggle");
+    const modeButtons = document.querySelectorAll(".mode-btn");
+    const regionButtons = document.querySelectorAll(".region-btn");
+    const quizScreenEl = document.getElementById("quiz-screen");
+    const resultsScreenEl = document.getElementById("results-screen");
+    const questionNumberEl = document.getElementById("question-number");
+    const timerDisplayEl = document.getElementById("timer-display");
+    const streakDisplayEl = document.getElementById("streak-display");
+    const scoreDisplayEl = document.getElementById("score-display");
+    const progressFillEl = document.getElementById("progress-fill");
+    const flagStageEl = document.getElementById("flag-stage");
+    const borderStageEl = document.getElementById("border-stage");
+    const questionTextEl = document.getElementById("question-text");
+    const choicesContainerEl = document.getElementById("choices-container");
+    const nextBtnEl = document.getElementById("next-btn");
+    const resultsEmojiEl = document.getElementById("results-emoji");
+    const resultsTitleEl = document.getElementById("results-title");
+    const resultsRegionEl = document.getElementById("results-region");
+    const newRecordBadgeEl = document.getElementById("new-record-badge");
+    const resultsScoreEl = document.getElementById("results-score");
+    const resultsStreakEl = document.getElementById("results-streak");
+    const reviewHeadingEl = document.getElementById("review-heading");
+    const reviewListEl = document.getElementById("review-list");
+    const restartBtnEl = document.getElementById("restart-btn");
+
+    // Safe localStorage helpers (tracks best score for each round length)
+    function loadBestScores() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(BEST_SCORES_KEY) || "{}");
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch (err) {
+        return {};
+      }
+    }
+
+    function saveBestScores(map) {
+      try {
+        localStorage.setItem(BEST_SCORES_KEY, JSON.stringify(map));
+      } catch (err) {}
+    }
+
+    function getCurrentRoundKey() {
+      return `${selectedLength}_${roundQuestions.length}`;
+    }
+
+    function loadTheme() {
+      try {
+        return localStorage.getItem(THEME_KEY) || "dark";
+      } catch (err) {
+        return "dark";
+      }
+    }
+
+    function saveTheme(value) {
+      try {
+        localStorage.setItem(THEME_KEY, value);
+      } catch (err) {}
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle("dark", darkMode);
+      themeToggleEl.textContent = darkMode ? "☀️" : "🌙";
+      themeToggleEl.setAttribute("aria-pressed", String(darkMode));
+    }
+
+    function updateBestScoreUI() {
+      const total = roundQuestions.length || Number(selectedLength) || 5;
+      const best = bestScores[getCurrentRoundKey()] || 0;
+      bestScoreDisplayEl.textContent = `🏆 Best: ${best}/${total}`;
+    }
+
+    // Synthesized Web Audio sound effects
+    function playTone(frequency, startOffset, duration, type = "sine", volume = 0.12) {
+      if (!soundEnabled) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const startTime = audioCtx.currentTime + startOffset;
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(frequency, startTime);
+        gain.gain.setValueAtTime(volume, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + duration);
+      } catch (err) {}
+    }
+
+    function playSound(kind) {
+      if (kind === "correct") {
+        playTone(523.25, 0, 0.12);
+        playTone(659.25, 0.09, 0.18);
+      } else if (kind === "wrong") {
+        playTone(220, 0, 0.16, "triangle", 0.1);
+        playTone(185, 0.11, 0.2, "triangle", 0.1);
+      } else if (kind === "finish") {
+        playTone(523.25, 0, 0.12);
+        playTone(659.25, 0.1, 0.12);
+        playTone(783.99, 0.2, 0.25);
+      }
+    }
+
+    function updateStreakUI() {
+      streakDisplayEl.textContent = `🔥 ${streak}`;
+      streakDisplayEl.classList.toggle("idle", streak === 0);
+    }
+
+    // Countdown timer helpers
+    function stopTimer() {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function updateTimerUI() {
+      timerDisplayEl.textContent = `⏱️ ${timeLeft}s`;
+      timerDisplayEl.classList.toggle("urgent", timeLeft <= 3);
+    }
+
+    function startTimer() {
+      stopTimer();
+      if (questionSeconds <= 0) {
+        timerDisplayEl.classList.add("hidden");
+        return;
+      }
+      timeLeft = questionSeconds;
+      timerDisplayEl.classList.remove("hidden");
+      updateTimerUI();
+
+      timerId = setInterval(() => {
+        timeLeft -= 1;
+        updateTimerUI();
+        if (timeLeft <= 0) {
+          stopTimer();
+          handleTimeout();
+        }
+      }, 1000);
+    }
+
+    // Fisher-Yates shuffle
+    function shuffleArray(list) {
+      const copy = [...list];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const randomIndex = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[randomIndex]] = [copy[randomIndex], copy[i]];
+      }
+      return copy;
+    }
+
+    // Dynamic 4-choice builders using same-region distractors from all 195 countries
+    function buildCapitalChoices(currentCountry) {
+      const distractors = shuffleArray(
+        questionBank
+          .filter((item) => item.region === currentCountry.region && item.answer !== currentCountry.answer)
+          .map((item) => item.answer)
+      ).slice(0, 3);
+      return shuffleArray([currentCountry.answer, ...distractors]);
+    }
+
+    function buildFlagChoices(currentCountry) {
+      const distractors = shuffleArray(
+        questionBank
+          .filter((item) => item.region === currentCountry.region && item.name !== currentCountry.name)
+          .map((item) => item.name)
+      ).slice(0, 3);
+      return shuffleArray([currentCountry.name, ...distractors]);
+    }
+
+    // NEW IN STEP 9: Fetch world-atlas TopoJSON once and index features by country name
+    async function loadBorderData() {
+      if (borderFeaturesByName) return borderFeaturesByName;
+      if (!borderLoadPromise) {
+        borderLoadPromise = (async () => {
+          try {
+            if (typeof d3 === "undefined" || typeof topojson === "undefined") {
+              throw new Error("Map libraries unavailable");
+            }
+            const res = await fetch(WORLD_ATLAS_URL);
+            if (!res.ok) throw new Error("Failed to load map");
+            const world = await res.json();
+            const features = topojson.feature(world, world.objects.countries).features;
+            const lookup = {};
+            features.forEach((feat) => {
+              const rawName = feat.properties && feat.properties.name;
+              if (!rawName) return;
+              const canonical = ATLAS_ALIASES[rawName] || rawName;
+              lookup[canonical] = feat;
+            });
+            borderFeaturesByName = lookup;
+            borderLoadError = false;
+            return lookup;
+          } catch (err) {
+            borderLoadError = true;
+            borderLoadPromise = null;
+            return null;
+          }
+        })();
+      }
+      return borderLoadPromise;
+    }
+
+    // Keep mainland + nearby islands so far-flung overseas territories don't zoom the map out
+    function getFramedFeature(feat) {
+      if (!feat.geometry || feat.geometry.type !== "MultiPolygon") return feat;
+      const polys = feat.geometry.coordinates.map((coords) => {
+        const polyFeat = { type: "Feature", geometry: { type: "Polygon", coordinates: coords } };
+        return {
+          coords,
+          area: d3.geoArea(polyFeat),
+          centroid: d3.geoCentroid(polyFeat)
+        };
+      });
+      polys.sort((a, b) => b.area - a.area);
+      const main = polys[0];
+      const kept = polys
+        .filter((p) => d3.geoDistance(p.centroid, main.centroid) < 0.55 || p.area > main.area * 0.15)
+        .map((p) => p.coords);
+      return {
+        type: "Feature",
+        properties: feat.properties,
+        geometry: { type: "MultiPolygon", coordinates: kept.length ? kept : [main.coords] }
+      };
+    }
+
+    // Draw a single country's high-resolution vector silhouette centered inside the SVG box
+    function renderCountryOutline(countryName) {
+      borderStageEl.innerHTML = "";
+      const rawFeat = borderFeaturesByName && borderFeaturesByName[countryName];
+      if (!rawFeat || typeof d3 === "undefined") {
+        borderStageEl.innerHTML = '<span class="border-status">Outline unavailable</span>';
+        return;
+      }
+
+      const feat = getFramedFeature(rawFeat);
+      const width = 360;
+      const height = 200;
+      const centroid = d3.geoCentroid(feat);
+      const projection = d3
+        .geoAzimuthalEqualArea()
+        .rotate([-centroid[0], -centroid[1]])
+        .fitExtent([[20, 14], [width - 20, height - 14]], feat);
+      const pathGen = d3.geoPath(projection);
+
+      const svg = d3
+        .select(borderStageEl)
+        .append("svg")
+        .attr("viewBox", `0 0 ${width} ${height}`)
+        .attr("role", "img")
+        .attr("aria-label", "Country border silhouette");
+
+      svg
+        .append("path")
+        .datum(feat)
+        .attr("class", "border-shape")
+        .attr("d", pathGen);
+    }
+
+    // Start a fresh round
+    async function startRound() {
+      stopTimer();
+
+      if (gameMode === "borders" && !borderFeaturesByName) {
+        resultsScreenEl.classList.add("hidden");
+        quizScreenEl.classList.remove("hidden");
+        flagStageEl.classList.add("hidden");
+        borderStageEl.classList.remove("hidden");
+        borderStageEl.innerHTML = '<span class="border-status">Loading borders...</span>';
+        questionTextEl.classList.add("centered");
+        questionTextEl.textContent = "Which country?";
+        choicesContainerEl.innerHTML = "";
+        nextBtnEl.disabled = true;
+
+        const loaded = await loadBorderData();
+        if (gameMode !== "borders") return;
+        if (!loaded) {
+          borderStageEl.innerHTML = '<span class="border-status">Map data unavailable offline</span>';
+          return;
+        }
+      }
+
+      let matching =
+        selectedRegion === "All"
+          ? questionBank
+          : questionBank.filter((q) => q.region === selectedRegion);
+
+      if (gameMode === "borders" && borderFeaturesByName) {
+        matching = matching.filter((q) => Boolean(borderFeaturesByName[q.name]));
+      }
+
+      const targetCount =
+        selectedLength === "all"
+          ? matching.length
+          : Math.min(Number(selectedLength), matching.length);
+      roundQuestions = shuffleArray(matching).slice(0, targetCount);
+      missedItems = [];
+      currentIndex = 0;
+      score = 0;
+      streak = 0;
+      bestRoundStreak = 0;
+
+      updateBestScoreUI();
+      updateStreakUI();
+
+      resultsScreenEl.classList.add("hidden");
+      quizScreenEl.classList.remove("hidden");
+      showQuestion();
+    }
+
+    // D. Render the current question
+    function showQuestion() {
+      const current = roundQuestions[currentIndex];
+      questionAnswered = false;
+
+      questionNumberEl.textContent = `${currentIndex + 1} / ${roundQuestions.length}`;
+      scoreDisplayEl.textContent = `Score: ${score}`;
+
+      const progressPercent = (currentIndex / roundQuestions.length) * 100;
+      progressFillEl.style.width = `${progressPercent}%`;
+
+      let choices;
+      if (gameMode === "capitals") {
+        flagStageEl.classList.add("hidden");
+        borderStageEl.classList.add("hidden");
+        questionTextEl.classList.remove("centered");
+        questionTextEl.textContent = `Capital of ${current.name} ${current.flag}`;
+        choices = buildCapitalChoices(current);
+      } else if (gameMode === "flags") {
+        borderStageEl.classList.add("hidden");
+        flagStageEl.textContent = current.flag;
+        flagStageEl.classList.remove("hidden");
+        questionTextEl.classList.add("centered");
+        questionTextEl.textContent = "Which country?";
+        choices = buildFlagChoices(current);
+      } else {
+        flagStageEl.classList.add("hidden");
+        borderStageEl.classList.remove("hidden");
+        renderCountryOutline(current.name);
+        questionTextEl.classList.add("centered");
+        questionTextEl.textContent = "Which country?";
+        choices = buildFlagChoices(current);
+      }
+
+      nextBtnEl.disabled = true;
+      nextBtnEl.textContent =
+        currentIndex === roundQuestions.length - 1 ? "Results →" : "Next →";
+
+      choicesContainerEl.innerHTML = "";
+      choices.forEach((choice, index) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-btn";
+        btn.dataset.choice = choice;
+
+        const keyBadge = document.createElement("span");
+        keyBadge.className = "key-badge";
+        keyBadge.textContent = String(index + 1);
+
+        const label = document.createElement("span");
+        label.textContent = choice;
+
+        btn.appendChild(keyBadge);
+        btn.appendChild(label);
+        btn.addEventListener("click", () => handleAnswer(btn, choice));
+        choicesContainerEl.appendChild(btn);
+      });
+
+      startTimer();
+    }
+
+    function getCorrectAnswer(question) {
+      return gameMode === "capitals" ? question.answer : question.name;
+    }
+
+    // E. Highlight choices directly (no duplicate feedback banner)
+    function handleAnswer(clickedBtn, selectedChoice) {
+      if (questionAnswered) return;
+      questionAnswered = true;
+      stopTimer();
+
+      const current = roundQuestions[currentIndex];
+      const correctAnswer = getCorrectAnswer(current);
+      const allButtons = choicesContainerEl.querySelectorAll(".choice-btn");
+
+      allButtons.forEach((btn) => {
+        btn.disabled = true;
+        if (btn.dataset.choice === correctAnswer) {
+          btn.classList.add("correct");
+        }
+      });
+
+      if (selectedChoice === correctAnswer) {
+        score += 1;
+        streak += 1;
+        if (streak > bestRoundStreak) {
+          bestRoundStreak = streak;
+        }
+        scoreDisplayEl.textContent = `Score: ${score}`;
+        playSound("correct");
+      } else {
+        streak = 0;
+        clickedBtn.classList.add("wrong");
+        missedItems.push({
+          prompt: gameMode === "capitals" ? `${current.name} ${current.flag}` : (gameMode === "flags" ? current.flag : "🗺️"),
+          correct: correctAnswer,
+          picked: selectedChoice
+        });
+        playSound("wrong");
+      }
+
+      updateStreakUI();
+
+      const completedPercent = ((currentIndex + 1) / roundQuestions.length) * 100;
+      progressFillEl.style.width = `${completedPercent}%`;
+      nextBtnEl.disabled = false;
+    }
+
+    // Handle running out of time (highlights the right choice without redundant banner)
+    function handleTimeout() {
+      if (questionAnswered) return;
+      questionAnswered = true;
+      streak = 0;
+      updateStreakUI();
+
+      const current = roundQuestions[currentIndex];
+      const correctAnswer = getCorrectAnswer(current);
+      const allButtons = choicesContainerEl.querySelectorAll(".choice-btn");
+
+      allButtons.forEach((btn) => {
+        btn.disabled = true;
+        if (btn.dataset.choice === correctAnswer) {
+          btn.classList.add("correct");
+        }
+      });
+
+      timerDisplayEl.textContent = "⏱️ Time's up";
+      timerDisplayEl.classList.add("urgent");
+
+      missedItems.push({
+        prompt: gameMode === "capitals" ? `${current.name} ${current.flag}` : (gameMode === "flags" ? current.flag : "🗺️"),
+        correct: correctAnswer,
+        picked: "Time's up"
+      });
+      playSound("wrong");
+
+      const completedPercent = ((currentIndex + 1) / roundQuestions.length) * 100;
+      progressFillEl.style.width = `${completedPercent}%`;
+      nextBtnEl.disabled = false;
+    }
+
+    // F. Show results + compact missed-questions review
+    function showResults() {
+      stopTimer();
+      quizScreenEl.classList.add("hidden");
+      resultsScreenEl.classList.remove("hidden");
+      playSound("finish");
+
+      const roundKey = getCurrentRoundKey();
+      const prevBest = bestScores[roundKey] || 0;
+      const isNewRecord = score > prevBest;
+      if (isNewRecord) {
+        bestScores[roundKey] = score;
+        saveBestScores(bestScores);
+        updateBestScoreUI();
+      }
+      newRecordBadgeEl.classList.toggle("hidden", !isNewRecord);
+
+      const modeLabel = gameMode === "capitals" ? "Capitals" : (gameMode === "flags" ? "Flags" : "Borders");
+      const regionLabel = selectedRegion === "All" ? "All" : selectedRegion;
+      const timerLabel = questionSeconds > 0 ? ` · ${questionSeconds}s` : "";
+      const percent = Math.round((score / roundQuestions.length) * 100);
+
+      resultsRegionEl.textContent = `${modeLabel} · ${regionLabel}${timerLabel}`;
+      resultsScoreEl.textContent = `${score} / ${roundQuestions.length} (${percent}%)`;
+      resultsStreakEl.textContent = `🔥 Best streak: ${bestRoundStreak}`;
+
+      if (score === roundQuestions.length) {
+        resultsEmojiEl.textContent = "🏆";
+        resultsTitleEl.textContent = "Perfect!";
+      } else if (percent >= 60) {
+        resultsEmojiEl.textContent = "🧭";
+        resultsTitleEl.textContent = "Nice job!";
+      } else {
+        resultsEmojiEl.textContent = "🌍";
+        resultsTitleEl.textContent = "Keep going!";
+      }
+
+      reviewListEl.innerHTML = "";
+      if (missedItems.length === 0) {
+        reviewHeadingEl.classList.add("hidden");
+        const li = document.createElement("li");
+        li.className = "review-empty";
+        li.textContent = "No misses (100%)";
+        reviewListEl.appendChild(li);
+      } else {
+        reviewHeadingEl.classList.remove("hidden");
+        reviewHeadingEl.textContent = `Missed (${missedItems.length})`;
+        missedItems.forEach((item) => {
+          const li = document.createElement("li");
+          li.className = "review-item";
+
+          const left = document.createElement("span");
+          left.innerHTML = `${item.prompt} → <span class="review-answer">${item.correct}</span>`;
+
+          const right = document.createElement("span");
+          right.className = "review-picked";
+          right.textContent = item.picked;
+
+          li.appendChild(left);
+          li.appendChild(right);
+          reviewListEl.appendChild(li);
+        });
+      }
+    }
+
+    function goNext() {
+      currentIndex += 1;
+      if (currentIndex < roundQuestions.length) {
+        showQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    // G. Keyboard shortcuts (1-4 answer, Enter next / play again)
+    document.addEventListener("keydown", (event) => {
+      const onResults = !resultsScreenEl.classList.contains("hidden");
+
+      if (onResults) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          startRound();
+        }
+        return;
+      }
+
+      if (["1", "2", "3", "4"].includes(event.key) && !questionAnswered) {
+        const index = Number(event.key) - 1;
+        const buttons = choicesContainerEl.querySelectorAll(".choice-btn");
+        if (buttons[index]) {
+          buttons[index].click();
+        }
+      } else if (event.key === "Enter" && !nextBtnEl.disabled) {
+        event.preventDefault();
+        goNext();
+      }
+    });
+
+    // H. Wire up buttons
+    themeToggleEl.addEventListener("click", () => {
+      darkMode = !darkMode;
+      saveTheme(darkMode ? "dark" : "light");
+      applyTheme();
+    });
+
+    lengthSelectEl.addEventListener("change", () => {
+      selectedLength = lengthSelectEl.value;
+      startRound();
+    });
+
+    timerSelectEl.addEventListener("change", () => {
+      questionSeconds = Number(timerSelectEl.value);
+      timerSelectEl.classList.toggle("active", questionSeconds > 0);
+      startRound();
+    });
+
+    soundToggleEl.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundToggleEl.textContent = soundEnabled ? "🔊" : "🔇";
+      soundToggleEl.classList.toggle("muted", !soundEnabled);
+      soundToggleEl.setAttribute("aria-pressed", String(soundEnabled));
+    });
+
+    modeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        gameMode = btn.dataset.mode;
+        modeButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        startRound();
+      });
+    });
+
+    regionButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedRegion = btn.dataset.region;
+        regionButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        startRound();
+      });
+    });
+
+    nextBtnEl.addEventListener("click", goNext);
+    restartBtnEl.addEventListener("click", startRound);
+
+    // Apply saved theme, start the first round, and preload border map data
+    applyTheme();
+    startRound();
+    loadBorderData();
+  </script>
+</body>
+</html>
