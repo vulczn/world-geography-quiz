@@ -615,65 +615,153 @@
 
     /* Mobile / narrow portrait scaling */
     @media (max-width: 520px), (max-aspect-ratio: 3/4) {
+      body {
+        padding: 10px;
+      }
+
       .quiz-card {
+        max-width: 100%;
         border-radius: 16px;
-        padding: 18px 16px;
+        padding: 20px 16px;
       }
 
       h1 {
-        font-size: 1.28rem;
+        font-size: 1.32rem;
         margin-bottom: 14px;
       }
 
       .border-stage {
-        height: 175px;
+        height: 185px;
       }
 
       .flag-stage {
-        font-size: 3.4rem;
+        font-size: 3.6rem;
       }
 
       .choice-btn {
-        padding: 12px 13px;
-        font-size: 0.96rem;
+        padding: 13px 14px;
+        font-size: 0.98rem;
       }
     }
 
-    /* Laptop / desktop landscape scaling */
+    /* Laptop / desktop landscape scaling (fills ~70-80% of the screen cleanly) */
     @media (min-width: 768px) and (min-aspect-ratio: 4/3) {
       .quiz-card {
-        max-width: 680px;
-        padding: 30px 34px;
+        width: min(86vw, 920px);
+        max-width: 920px;
+        padding: clamp(28px, 3.6vw, 44px);
+        border-radius: 24px;
       }
 
-      h1 {
-        font-size: 1.6rem;
+      .top-bar {
+        margin-bottom: 18px;
+      }
+
+      .badge,
+      .best-pill,
+      .select-pill,
+      .toggle-btn {
+        font-size: 0.9rem;
+        padding: 7px 14px;
+      }
+
+      .mode-switcher {
+        padding: 5px;
+        border-radius: 14px;
+        margin-bottom: 16px;
+      }
+
+      .mode-btn {
+        padding: 11px 16px;
+        font-size: 1rem;
+      }
+
+      .region-bar {
+        gap: 8px;
         margin-bottom: 20px;
       }
 
+      .region-btn {
+        padding: 7px 15px;
+        font-size: 0.9rem;
+      }
+
+      .status-row {
+        margin-bottom: 12px;
+      }
+
+      .question-meta {
+        font-size: 0.98rem;
+      }
+
+      .score-pill,
+      .streak-pill,
+      .timer-pill {
+        font-size: 0.92rem;
+        padding: 5px 13px;
+      }
+
+      .progress-track {
+        height: 10px;
+        margin-bottom: 24px;
+      }
+
+      h1 {
+        font-size: clamp(1.75rem, 2.5vw, 2.15rem);
+        margin-bottom: 24px;
+      }
+
       .border-stage {
-        height: 240px;
+        height: clamp(240px, 34vh, 330px);
+        margin-bottom: 18px;
       }
 
       .flag-stage {
-        font-size: 4.5rem;
+        font-size: clamp(4.8rem, 7vw, 6.2rem);
+        margin-bottom: 12px;
       }
 
       .choices {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 12px;
+        gap: 14px;
       }
 
       .choice-btn {
-        padding: 15px 16px;
-        font-size: 1.02rem;
+        padding: 18px 20px;
+        font-size: 1.12rem;
+        border-radius: 14px;
+        gap: 14px;
+      }
+
+      .key-badge {
+        width: 28px;
+        height: 28px;
+        font-size: 0.86rem;
       }
 
       .next-btn,
       .restart-btn {
-        padding: 14px 20px;
-        font-size: 1.02rem;
+        margin-top: 22px;
+        padding: 17px 24px;
+        font-size: 1.1rem;
+        border-radius: 14px;
+      }
+
+      .results-emoji {
+        font-size: 3.5rem;
+      }
+
+      .results-title {
+        font-size: 1.85rem;
+      }
+
+      .results-score {
+        font-size: 2.7rem;
+      }
+
+      .review-item {
+        font-size: 1rem;
       }
     }
   </style>
