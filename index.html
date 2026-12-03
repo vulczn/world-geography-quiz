@@ -197,28 +197,101 @@
       background: var(--surface);
     }
 
-    /* NEW IN STEP 8: Compact pill dropdowns for round length & timer */
-    .select-pill {
+    /* Custom dropdown pills for Questions & Timer */
+    .dropdown {
+      position: relative;
+    }
+
+    .dropdown-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       font-family: inherit;
       font-size: 0.78rem;
       font-weight: 600;
       color: var(--text-main);
       background: var(--surface-alt);
       border: 1px solid var(--border);
-      padding: 5px 8px;
+      padding: 5px 11px 5px 12px;
       border-radius: 999px;
       cursor: pointer;
       transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
 
-    .select-pill:hover {
+    .dropdown-btn:hover {
       background: var(--surface-hover);
     }
 
-    .select-pill.active {
+    .dropdown-btn.active {
       background: var(--timer-bg);
       color: var(--timer-text);
       border-color: var(--timer-border);
+    }
+
+    .dropdown-chevron {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+      opacity: 0.75;
+      transition: transform 0.15s ease;
+    }
+
+    .dropdown.open .dropdown-chevron {
+      transform: rotate(180deg);
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 112px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 5px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 50;
+    }
+
+    .dropdown.open .dropdown-menu {
+      display: flex;
+    }
+
+    .dropdown-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 7px 10px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--text-main);
+      background: transparent;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.12s ease;
+    }
+
+    .dropdown-item:hover {
+      background: var(--surface-alt);
+    }
+
+    .dropdown-item.selected {
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      font-weight: 700;
+    }
+
+    .dropdown-item.selected::after {
+      content: "✓";
+      font-size: 0.8rem;
     }
 
     .mode-switcher {
@@ -659,10 +732,20 @@
 
       .badge,
       .best-pill,
-      .select-pill,
       .toggle-btn {
         font-size: 0.9rem;
         padding: 7px 14px;
+      }
+
+      .dropdown-btn {
+        font-size: 0.9rem;
+        padding: 7px 13px 7px 15px;
+        gap: 7px;
+      }
+
+      .dropdown-chevron {
+        width: 13px;
+        height: 13px;
       }
 
       .mode-switcher {
@@ -775,19 +858,35 @@
       <span class="badge">World Quiz (195)</span>
       <div class="top-controls">
         <span id="best-score-display" class="best-pill">🏆 Best: 0/5</span>
-        <select id="length-select" class="select-pill" aria-label="Questions per round">
-          <option value="5" selected>5 Qs</option>
-          <option value="10">10 Qs</option>
-          <option value="20">20 Qs</option>
-          <option value="all">All</option>
-        </select>
-        <select id="timer-select" class="select-pill" aria-label="Seconds per question">
-          <option value="0" selected>⏱️ Off</option>
-          <option value="5">⏱️ 5s</option>
-          <option value="10">⏱️ 10s</option>
-          <option value="15">⏱️ 15s</option>
-          <option value="30">⏱️ 30s</option>
-        </select>
+        <div class="dropdown" id="length-dropdown">
+          <button id="length-btn" class="dropdown-btn" type="button" aria-haspopup="menu" aria-expanded="false">
+            <span>Questions</span>
+            <svg class="dropdown-chevron" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M2.5 4.25L6 7.75L9.5 4.25" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="dropdown-menu" role="menu" aria-label="Questions per round">
+            <button type="button" class="dropdown-item selected" data-length="5" role="menuitem">5</button>
+            <button type="button" class="dropdown-item" data-length="10" role="menuitem">10</button>
+            <button type="button" class="dropdown-item" data-length="20" role="menuitem">20</button>
+            <button type="button" class="dropdown-item" data-length="all" role="menuitem">All</button>
+          </div>
+        </div>
+        <div class="dropdown" id="timer-dropdown">
+          <button id="timer-btn" class="dropdown-btn" type="button" aria-haspopup="menu" aria-expanded="false">
+            <span>Timer</span>
+            <svg class="dropdown-chevron" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M2.5 4.25L6 7.75L9.5 4.25" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="dropdown-menu" role="menu" aria-label="Seconds per question">
+            <button type="button" class="dropdown-item selected" data-timer="0" role="menuitem">Off</button>
+            <button type="button" class="dropdown-item" data-timer="5" role="menuitem">5s</button>
+            <button type="button" class="dropdown-item" data-timer="10" role="menuitem">10s</button>
+            <button type="button" class="dropdown-item" data-timer="15" role="menuitem">15s</button>
+            <button type="button" class="dropdown-item" data-timer="30" role="menuitem">30s</button>
+          </div>
+        </div>
         <button id="sound-toggle" class="toggle-btn" type="button" aria-pressed="true">🔊</button>
         <button id="theme-toggle" class="toggle-btn" type="button" aria-pressed="true" title="Toggle light/dark mode">☀️</button>
       </div>
@@ -1126,8 +1225,12 @@
 
     // C. Grab HTML elements
     const bestScoreDisplayEl = document.getElementById("best-score-display");
-    const lengthSelectEl = document.getElementById("length-select");
-    const timerSelectEl = document.getElementById("timer-select");
+    const lengthDropdownEl = document.getElementById("length-dropdown");
+    const lengthBtnEl = document.getElementById("length-btn");
+    const lengthItems = lengthDropdownEl.querySelectorAll(".dropdown-item");
+    const timerDropdownEl = document.getElementById("timer-dropdown");
+    const timerBtnEl = document.getElementById("timer-btn");
+    const timerItems = timerDropdownEl.querySelectorAll(".dropdown-item");
     const soundToggleEl = document.getElementById("sound-toggle");
     const themeToggleEl = document.getElementById("theme-toggle");
     const modeButtons = document.querySelectorAll(".mode-btn");
@@ -1695,15 +1798,56 @@
       applyTheme();
     });
 
-    lengthSelectEl.addEventListener("change", () => {
-      selectedLength = lengthSelectEl.value;
-      startRound();
+    function closeAllDropdowns() {
+      lengthDropdownEl.classList.remove("open");
+      lengthBtnEl.setAttribute("aria-expanded", "false");
+      timerDropdownEl.classList.remove("open");
+      timerBtnEl.setAttribute("aria-expanded", "false");
+    }
+
+    function toggleDropdown(dropdownEl, btnEl) {
+      const willOpen = !dropdownEl.classList.contains("open");
+      closeAllDropdowns();
+      if (willOpen) {
+        dropdownEl.classList.add("open");
+        btnEl.setAttribute("aria-expanded", "true");
+      }
+    }
+
+    lengthBtnEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleDropdown(lengthDropdownEl, lengthBtnEl);
     });
 
-    timerSelectEl.addEventListener("change", () => {
-      questionSeconds = Number(timerSelectEl.value);
-      timerSelectEl.classList.toggle("active", questionSeconds > 0);
-      startRound();
+    timerBtnEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleDropdown(timerDropdownEl, timerBtnEl);
+    });
+
+    lengthItems.forEach((item) => {
+      item.addEventListener("click", () => {
+        selectedLength = item.dataset.length;
+        lengthItems.forEach((i) => i.classList.remove("selected"));
+        item.classList.add("selected");
+        closeAllDropdowns();
+        startRound();
+      });
+    });
+
+    timerItems.forEach((item) => {
+      item.addEventListener("click", () => {
+        questionSeconds = Number(item.dataset.timer);
+        timerItems.forEach((i) => i.classList.remove("selected"));
+        item.classList.add("selected");
+        timerBtnEl.classList.toggle("active", questionSeconds > 0);
+        closeAllDropdowns();
+        startRound();
+      });
+    });
+
+    document.addEventListener("click", closeAllDropdowns);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeAllDropdowns();
     });
 
     soundToggleEl.addEventListener("click", () => {
