@@ -911,6 +911,29 @@
       stroke: var(--wrong-text) !important;
     }
 
+    .map-dot {
+      fill: var(--neighbor-fill);
+      stroke: var(--neighbor-stroke);
+      stroke-width: 1.1;
+      vector-effect: non-scaling-stroke;
+      cursor: pointer;
+      transition: fill 0.12s ease;
+    }
+
+    .map-dot:hover {
+      fill: var(--choice-hover-border);
+    }
+
+    .map-dot.map-correct {
+      fill: var(--correct-border) !important;
+      stroke: var(--correct-text) !important;
+    }
+
+    .map-dot.map-wrong {
+      fill: var(--wrong-border) !important;
+      stroke: var(--wrong-text) !important;
+    }
+
     .map-controls {
       position: absolute;
       top: 10px;
@@ -2983,12 +3006,15 @@
 
       const g = svg.append("g");
 
+      const baseDotR = 3.4;
       const zoom = d3
         .zoom()
-        .scaleExtent([1, 50])
-        .translateExtent([[-80, -80], [width + 80, height + 80]])
+        .scaleExtent([1, 200])
+        .translateExtent([[-100, -100], [width + 100, height + 100]])
         .on("zoom", (event) => {
           g.attr("transform", event.transform);
+          const scaledR = Math.max(0.18, baseDotR / Math.pow(event.transform.k, 0.72));
+          g.selectAll("circle.map-dot").attr("r", scaledR);
         });
 
       svg.call(zoom);
@@ -3008,6 +3034,35 @@
           event.stopPropagation();
           handleMapClick(d.canonical, g);
         });
+
+      // Add subtle clickable dots for microstates & small islands (< 6,000 km²)
+      const microDots = questionBank
+        .filter((q) => {
+          const area = countryAreaKm2ByName[q.name];
+          return area && area < 6000 && borderFeaturesByName[q.name];
+        })
+        .map((q) => {
+          const framed = getFramedFeature(borderFeaturesByName[q.name]);
+          const pt = projection(d3.geoCentroid(framed));
+          return pt && Number.isFinite(pt[0]) && Number.isFinite(pt[1])
+            ? { canonical: q.name, x: pt[0], y: pt[1] }
+            : null;
+        })
+        .filter(Boolean);
+
+      g.selectAll("circle.map-dot")
+        .data(microDots)
+        .enter()
+        .append("circle")
+        .attr("class", "map-dot")
+        .attr("data-country", (d) => d.canonical)
+        .attr("cx", (d) => d.x)
+        .attr("cy", (d) => d.y)
+        .attr("r", baseDotR)
+        .on("click", function (event, d) {
+          event.stopPropagation();
+          handleMapClick(d.canonical, g);
+        });
     }
 
     function handleMapClick(clickedName, mapGroup) {
@@ -3018,7 +3073,7 @@
       const current = roundQuestions[currentIndex];
       const correctName = current.name;
 
-      mapGroup.selectAll("path.map-country").each(function (d) {
+      mapGroup.selectAll("path.map-country, circle.map-dot").each(function (d) {
         if (d.canonical === correctName) {
           d3.select(this).classed("map-correct", true);
         } else if (d.canonical === clickedName) {
@@ -3310,7 +3365,7 @@
       const allButtons = choicesContainerEl.querySelectorAll(".choice-btn");
 
       if (currentSubMode === "map") {
-        d3.select(mapCanvasEl).selectAll("path.map-country").each(function (d) {
+        d3.select(mapCanvasEl).selectAll("path.map-country, circle.map-dot").each(function (d) {
           if (d && d.canonical === correctAnswer) d3.select(this).classed("map-correct", true);
         });
       } else if (currentSubMode === "compare" && currentComparePair) {
