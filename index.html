@@ -880,7 +880,7 @@
     <div class="top-bar">
       <span class="badge">World Quiz (195)</span>
       <div class="top-controls">
-        <span id="best-score-display" class="best-pill">🏆 Best: 0/5</span>
+        <span id="best-score-display" class="best-pill">Best: 0/5</span>
         <div class="dropdown" id="length-dropdown">
           <button id="length-btn" class="dropdown-btn" type="button" aria-haspopup="menu" aria-expanded="false">
             <span>Questions</span>
@@ -917,9 +917,9 @@
 
     <!-- Game mode switcher -->
     <div class="mode-switcher" role="group" aria-label="Game mode">
-      <button type="button" class="mode-btn active" data-mode="capitals">🏙️ Capitals</button>
-      <button type="button" class="mode-btn" data-mode="flags">🚩 Flags</button>
-      <button type="button" class="mode-btn" data-mode="borders">🗺️ Borders</button>
+      <button type="button" class="mode-btn active" data-mode="capitals">Capitals</button>
+      <button type="button" class="mode-btn" data-mode="flags">Flags</button>
+      <button type="button" class="mode-btn" data-mode="borders">Borders</button>
     </div>
 
     <!-- Region filter buttons -->
@@ -1328,7 +1328,7 @@
     function updateBestScoreUI() {
       const total = roundQuestions.length || Number(selectedLength) || 5;
       const best = bestScores[getCurrentRoundKey()] || 0;
-      bestScoreDisplayEl.textContent = `🏆 Best: ${best}/${total}`;
+      bestScoreDisplayEl.textContent = `Best: ${best}/${total}`;
     }
 
     // Synthesized Web Audio sound effects
