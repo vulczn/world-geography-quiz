@@ -888,11 +888,15 @@
       cursor: grabbing;
     }
 
+    .map-layer {
+      will-change: transform;
+      --k: 1;
+    }
+
     .map-country {
       fill: var(--neighbor-fill);
       stroke: var(--neighbor-stroke);
-      stroke-width: 0.6;
-      vector-effect: non-scaling-stroke;
+      stroke-width: calc(0.7px / var(--k, 1));
       cursor: pointer;
       transition: fill 0.12s ease;
     }
@@ -914,8 +918,7 @@
     .map-dot {
       fill: var(--neighbor-fill);
       stroke: var(--neighbor-stroke);
-      stroke-width: 1.1;
-      vector-effect: non-scaling-stroke;
+      stroke-width: calc(1px / var(--k, 1));
       cursor: pointer;
       transition: fill 0.12s ease;
     }
@@ -2131,6 +2134,7 @@
     const THEME_KEY = "worldQuizTheme";
     const VIBRATE_KEY = "worldQuizVibrate";
     const WORLD_ATLAS_URL = "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-10m.json";
+    const WORLD_MAP_50M_URL = "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json";
     const REST_COUNTRIES_URL = "https://restcountries.com/v3.1/all?fields=cca2,population,area";
     const JSDELIVR_POP_URL = "https://cdn.jsdelivr.net/gh/samayo/country-json@master/src/country-by-population.json";
 
@@ -2187,6 +2191,8 @@
     let countryAreaKm2ByName = {};
     let atlasNeighborsByName = {};
     let allAtlasFeatures = [];
+    let map50mFeatures = null;
+    let map50mPromise = null;
     let currentSubMode = "capitals";
     let mixedIncludedModes = new Set(["capitals", "flags", "borders"]);
     let selectedCompareMetric = "area"; // "area", "population", "density", "borders", "mixed"
@@ -2568,6 +2574,34 @@
       return borderLoadPromise;
     }
 
+    // Lightweight 50m atlas for silky-smooth 60fps full-world Map panning/zooming
+    async function loadMap50mData() {
+      if (map50mFeatures) return map50mFeatures;
+      if (!map50mPromise) {
+        map50mPromise = (async () => {
+          try {
+            if (typeof topojson === "undefined") return null;
+            const res = await fetch(WORLD_MAP_50M_URL);
+            if (!res.ok) return null;
+            const world = await res.json();
+            const features = topojson.feature(world, world.objects.countries).features;
+            map50mFeatures = features
+              .map((feat) => {
+                const rawName = feat.properties && feat.properties.name;
+                const canonical = rawName ? (ATLAS_ALIASES[rawName] || rawName) : "";
+                return { feat, canonical };
+              })
+              .filter((entry) => d3.geoArea(entry.feat) < 2 * Math.PI);
+            return map50mFeatures;
+          } catch (err) {
+            map50mPromise = null;
+            return null;
+          }
+        })();
+      }
+      return map50mPromise;
+    }
+
     // Fetch real-world population & area (REST Countries primary, jsDelivr country-json fallback)
     async function loadCountryStats() {
       if (countryStatsByCode) return countryStatsByCode;
@@ -2815,6 +2849,7 @@
 
         const tasks = [];
         if (modeNeedsAtlas(gameMode) && !borderFeaturesByName) tasks.push(loadBorderData());
+        if ((gameMode === "map" || (gameMode === "mixed" && mixedIncludedModes.has("map"))) && !map50mFeatures) tasks.push(loadMap50mData());
         if (needsStats && !countryStatsByCode) tasks.push(loadCountryStats());
         await Promise.all(tasks);
         if (gameMode !== waitingMode) return;
@@ -3004,24 +3039,41 @@
         .append("svg")
         .attr("viewBox", `0 0 ${width} ${height}`);
 
-      const g = svg.append("g");
+      const g = svg.append("g").attr("class", "map-layer");
+      const gNode = g.node();
 
       const baseDotR = 3.4;
+      let pendingTransform = null;
+      let rafId = null;
+      let lastK = 1;
+
       const zoom = d3
         .zoom()
         .scaleExtent([1, 200])
-        .translateExtent([[-100, -100], [width + 100, height + 100]])
+        .translateExtent([[-120, -120], [width + 120, height + 120]])
         .on("zoom", (event) => {
-          g.attr("transform", event.transform);
-          const scaledR = Math.max(0.18, baseDotR / Math.pow(event.transform.k, 0.72));
-          g.selectAll("circle.map-dot").attr("r", scaledR);
+          pendingTransform = event.transform;
+          if (rafId === null) {
+            rafId = requestAnimationFrame(() => {
+              rafId = null;
+              const t = pendingTransform;
+              if (!t) return;
+              gNode.setAttribute("transform", `translate(${t.x},${t.y}) scale(${t.k})`);
+              if (Math.abs(t.k - lastK) > 0.01) {
+                lastK = t.k;
+                gNode.style.setProperty("--k", String(t.k));
+                const scaledR = Math.max(0.18, baseDotR / Math.pow(t.k, 0.72));
+                g.selectAll("circle.map-dot").attr("r", scaledR);
+              }
+            });
+          }
         });
 
       svg.call(zoom);
       currentMapZoom = zoom;
       currentMapSvg = svg;
 
-      const drawable = allAtlasFeatures.filter((entry) => d3.geoArea(entry.feat) < 2 * Math.PI);
+      const drawable = map50mFeatures || allAtlasFeatures.filter((entry) => d3.geoArea(entry.feat) < 2 * Math.PI);
 
       g.selectAll("path.map-country")
         .data(drawable)
@@ -3720,19 +3772,19 @@
 
     mapZoomInEl.addEventListener("click", () => {
       if (currentMapSvg && currentMapZoom) {
-        currentMapSvg.transition().duration(180).call(currentMapZoom.scaleBy, 2);
+        currentMapSvg.transition().duration(260).ease(d3.easeCubicOut).call(currentMapZoom.scaleBy, 1.85);
       }
     });
 
     mapZoomOutEl.addEventListener("click", () => {
       if (currentMapSvg && currentMapZoom) {
-        currentMapSvg.transition().duration(180).call(currentMapZoom.scaleBy, 0.5);
+        currentMapSvg.transition().duration(260).ease(d3.easeCubicOut).call(currentMapZoom.scaleBy, 1 / 1.85);
       }
     });
 
     mapResetBtnEl.addEventListener("click", () => {
       if (currentMapSvg && currentMapZoom) {
-        currentMapSvg.transition().duration(220).call(currentMapZoom.transform, d3.zoomIdentity);
+        currentMapSvg.transition().duration(280).ease(d3.easeCubicOut).call(currentMapZoom.transform, d3.zoomIdentity);
       }
     });
 
@@ -3896,6 +3948,7 @@
     applyTheme();
     startRound();
     loadBorderData();
+    loadMap50mData();
     loadCountryStats();
   </script>
 </body>
