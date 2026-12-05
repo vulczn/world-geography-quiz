@@ -2,7 +2,7 @@
 
 A fast, single-file geography game covering all **195 UN-recognized countries**—built with plain HTML, CSS, and JavaScript with zero build steps.
 
-> **Play Live:** `https://<your-username>.github.io/<your-repo>/` *(replace with your GitHub Pages link)*
+> **Play Live:** `https://vulczn.github.io/world-geography-quiz/` 
 
 ## Game Modes
 
