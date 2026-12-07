@@ -2,7 +2,7 @@
 
 A geography quiz covering all 195 UN-recognized countries. It's one HTML file with some CSS and JavaScript, so there's no build step and nothing to install.
 
-Play it here: `https://<your-username>.github.io/<your-repo>/` (swap in your own GitHub Pages link)
+Play it here: `https://vulczn.github.io/world-geography-quiz/` 
 
 ## Modes
 
