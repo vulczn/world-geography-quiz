@@ -1,35 +1,43 @@
 # World Quiz
 
-A fast, single-file geography game covering all **195 UN-recognized countries**—built with plain HTML, CSS, and JavaScript with zero build steps.
+A geography quiz covering all 195 UN-recognized countries. It's one HTML file with some CSS and JavaScript, so there's no build step and nothing to install.
 
-> **Play Live:** `https://vulczn.github.io/world-geography-quiz/` 
+Play it here: `https://<your-username>.github.io/<your-repo>/` (swap in your own GitHub Pages link)
 
-## Game Modes
+## Modes
 
-* **Capitals** — Guess the capital of any country.
-* **Flags** — Identify countries from high-resolution vector flags.
-* **Borders** — Recognize countries from 1:10m border silhouettes, with an optional **Neighbors** toggle for surrounding context.
-* **Mixed** — Combine any selection of Capitals, Flags, Borders, Map, and Compare in a single round via the **Mixed** dropdown arrow.
-* **Map** — Click directly on the country on an interactive, zoomable world map (up to 200× zoom, 50m smooth panning, and clickable dots for microstates and small islands).
-* **Compare** — Higher-or-lower matchups across **Area**, **Population**, **Density**, **Borders**, or **Mixed** via the **Compare** dropdown arrow.
+- **Capitals**: name the capital of the country shown.
+- **Flags**: work out which country a flag belongs to.
+- **Borders**: identify a country from its outline. Turn on Neighbors if you want the surrounding countries drawn in for context.
+- **Map**: click the country on a zoomable world map. You can zoom in up to 200x, and microstates and small islands get clickable dots so they're actually findable.
+- **Compare**: pick the higher or lower of two countries by area, population, density or number of borders (or a mix).
+- **Mixed**: use the dropdown arrow to combine any of the modes above in a single round.
 
-## Features
+## Settings
 
-* **Difficulty tiers:** Choose **Easy** (default, 54 most well-known countries), **Medium** (118 familiar & regional countries), or **Hard** (all 195 countries, including microstates), with hover descriptions inside the menu.
-* **Flexible rounds:** Choose **5**, **10**, **20**, or **All** questions, set a **Lives** limit (**1 / 3 / 5 / 10**), and add a per-question **Timer** (**5s / 10s / 15s / 30s**).
-* **Region filters:** Play **All**, **Asia**, **Europe**, **Americas**, **Africa**, or **Oceania**.
-* **Multiple Choice or Typing:** Toggle **Choices** off for forgiving typed answers (ignores capitalization, accents, punctuation, and minor typos) with optional live **Suggestions**.
-* **Stats & feedback:** Saved all-time best streaks and per-setup high scores (`localStorage`) in clickable **Streak** and **Score** popovers, missed-question review at the end of each round, Web Audio chimes, and haptic vibrations on supported Android browsers.
-* **Responsive & installable:** Adapts cleanly to mobile portrait and desktop landscape, defaults to **Dark Mode** (with Light Mode in Settings), and supports full-screen iPhone Home Screen shortcuts with a custom app icon.
-* **Keyboard shortcuts:** Press `1`–`4` to answer (`1`–`2` in Compare) and `Enter` to advance or play again.
+- **Difficulty**: Easy is the default and has 54 well-known countries. Medium has 118. Hard is all 195, microstates included. Hovering over each option in the menu explains it.
+- **Round length**: 5, 10, 20 or all questions.
+- **Lives**: 1, 3, 5 or 10.
+- **Timer**: off, or 5, 10, 15 or 30 seconds per question.
+- **Regions**: all, Asia, Europe, Americas, Africa or Oceania.
+- **Choices**: switch off multiple choice to type your answers instead. Typing ignores capitalization, accents and punctuation, and forgives small typos. You can also turn on live suggestions.
+- **Theme**: dark by default, with a light theme in Settings.
 
-## Run Locally
+## Other stuff
 
-No installation required—just download `index.html` and open it in any modern web browser.
+- Your best streak and your high score for each setup are saved in `localStorage`. Tap Streak or Score to see them.
+- At the end of a round you can go back over the questions you missed.
+- Sound effects use the Web Audio API, and Android browsers that support it also get a small vibration.
+- The layout works on phones in portrait and on desktop. On iPhone you can add it to your Home Screen as a full-screen app with its own icon.
+- Keyboard: `1` to `4` pick an answer (`1` and `2` in Compare), and `Enter` moves on or starts a new round.
 
-## Data & Libraries
+## Running it locally
 
-* [D3.js](https://d3js.org/) & [TopoJSON Client](https://github.com/topojson/topojson-client) — map rendering, zoom, and neighbor topology
-* [World Atlas (Natural Earth 10m & 50m)](https://github.com/topojson/world-atlas) — country borders and world map geometry
-* [FlagCDN](https://flagcdn.com/) — vector country flags
-* [REST Countries](https://restcountries.com/) & [country-json](https://github.com/samayo/country-json) — population and area data
+Download `index.html` and open it in a browser. That's it.
+
+## Credits
+
+- [D3.js](https://d3js.org/) and [TopoJSON Client](https://github.com/topojson/topojson-client) for drawing the map, zooming, and working out neighbors
+- [World Atlas](https://github.com/topojson/world-atlas) (Natural Earth 10m and 50m) for borders and map shapes
+- [FlagCDN](https://flagcdn.com/) for the flags
+- [REST Countries](https://restcountries.com/) and [country-json](https://github.com/samayo/country-json) for population and area data
